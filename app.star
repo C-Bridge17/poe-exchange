@@ -330,10 +330,10 @@ def market_page(c, ctx, currency):
             league_label = "STANDARD" if data["league"] == "Standard" else "CURRENT"
             show_error(
                 c, "MIRROR PRICE MISSING", "TRY CURRENT LEAGUE",
-                league_label, "DIVINES PER MIRROR",
+                league_label, "DIVINE / MIRROR",
             )
             return
-        label = "DIVINES PER MIRROR"
+        label = "DIVINE / MIRROR"
         art = MIRROR_ORB
         legend = MIRROR_LEGEND
     series = data[series_key]
