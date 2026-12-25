@@ -1,6 +1,6 @@
 # PoE 2 Currency Exchange
 
-A 128x32 Glance Scroll ticker for the current Path of Exile 2 league or
+A 192x32 Glance Scroll ticker for the current Path of Exile 2 league or
 Standard. Glance Scroll cycles between three pages: Exalted per Divine, Chaos
 per Divine, then the Divine Orb price of a Mirror of Kalandra. Each page has
 pixel-art currency art and its own seven-day line graph.
@@ -37,7 +37,7 @@ python "$HOME/poe-exchange-private/private_image_server.py"
 
 In the GLANCE Setup App, open **Apps → Private Apps → +** and add three images.
 Replace `<MAC-LAN-IP>` with your Mac's local network address. Set each width to
-`128` and refresh interval to `300` seconds:
+`192` and refresh interval to `300` seconds:
 
 - `http://<MAC-LAN-IP>:8767/exalted.png?league=CURRENT`
 - `http://<MAC-LAN-IP>:8767/chaos.png?league=CURRENT`
