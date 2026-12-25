@@ -3,13 +3,13 @@ id: poe-exchange
 version: 0.1.0
 name: "PoE 2 Currency Exchange"
 author: "Glance community"
-description: Live PoE 2 Exalted and Chaos Orb exchange rates versus Divine Orb, with seven-day trends.
+description: Live PoE 2 Exalted and Chaos rates versus Divine, plus the Divine price of a Mirror, with seven-day trends.
 category: Gaming
 entry: app.star
 width: 128
 height: 32
 refresh: 300
-pages: [exalted, chaos]
+pages: [exalted, chaos, mirror]
 inputs:
   - key: league
     type: choice

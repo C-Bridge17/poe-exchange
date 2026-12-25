@@ -65,6 +65,28 @@ CHAOS_LEGEND = {
     "C": "#48C9B7",
 }
 
+MIRROR_ORB = """
+....KKKK....
+..KKSSSSKK..
+.KSSBBBBSSK.
+KSSBBBBBBSSK
+KSBBCWWCBBSK
+KSBBCWWCBBSK
+KSBBCWWCBBSK
+KSBBCWWCBBSK
+KSSBBBBBBSSK
+.KSSBBBBSSK.
+..KKSSSSKK..
+....KKKK....
+"""
+MIRROR_LEGEND = {
+    "K": "#151922",
+    "S": "#52677E",
+    "B": "#8AB8DF",
+    "C": "#3F91CA",
+    "W": "#E8F5FF",
+}
+
 
 def is_num(value):
     return type(value) == "int" or type(value) == "float"
@@ -205,21 +227,28 @@ def market_data(ctx):
         return {"ok": False, "head": "MARKET DATA ERROR", "sub": "CHECK AGAIN LATER"}
 
     market_lines = {}
+    mirror_primary = None
     lines = payload.get("lines", [])
     if type(lines) == "list":
         for line in lines:
             if type(line) != "dict":
                 continue
             currency = line.get("id", "")
-            if currency in ["exalted", "chaos", "divine"]:
+            if currency in ["exalted", "chaos", "divine", "mirror"]:
                 market_lines[currency] = sparkline_data(line)
+                if currency == "mirror":
+                    mirror_primary = line.get("primaryValue", None)
 
     primary = core.get("primary", "") if type(core) == "dict" else ""
+    mirror = None
+    mirror_series = []
     if primary == "divine":
         exalted = rates.get("exalted", None)
         chaos = rates.get("chaos", None)
         exalted_series = inverse_series(market_lines.get("exalted", []))
         chaos_series = inverse_series(market_lines.get("chaos", []))
+        mirror = mirror_primary
+        mirror_series = market_lines.get("mirror", [])
     elif primary == "exalted":
         divine_per_exalted = rates.get("divine", None)
         chaos_per_exalted = rates.get("chaos", None)
@@ -229,6 +258,13 @@ def market_data(ctx):
         ) else None
         exalted_series = market_lines.get("divine", [])
         chaos_series = ratio_series(exalted_series, market_lines.get("chaos", []))
+        mirror = mirror_primary * divine_per_exalted if (
+            is_num(mirror_primary) and mirror_primary > 0
+            and is_num(divine_per_exalted) and divine_per_exalted > 0
+        ) else None
+        mirror_series = ratio_series(
+            market_lines.get("mirror", []), market_lines.get("divine", [])
+        )
     if not is_num(exalted) or exalted <= 0 or not is_num(chaos) or chaos <= 0:
         return {"ok": False, "head": "RATES UNAVAILABLE", "sub": "TRY ANOTHER LEAGUE"}
     return {
@@ -238,6 +274,8 @@ def market_data(ctx):
         "chaos": chaos,
         "exalted_series": exalted_series,
         "chaos_series": chaos_series,
+        "mirror": mirror,
+        "mirror_series": mirror_series,
     }
 
 
@@ -248,9 +286,9 @@ def header(c, league_label):
     c.text(league_label, 122, 1, font = "4x5", color = DIM, align = "right")
 
 
-def show_error(c, head, sub):
+def show_error(c, head, sub, league_label = "OFFLINE"):
     c.fill("#080908")
-    header(c, "OFFLINE")
+    header(c, league_label)
     c.hline(6, 7, 116, FAINT)
     c.text_center(head, 17, font = "5x7", color = GOLD)
     c.text_center(sub, 26, font = "4x5", color = DIM)
@@ -269,10 +307,18 @@ def market_page(c, ctx, currency):
         label = "EXALTED / DIVINE"
         art = EXALTED_ORB
         legend = EXALTED_LEGEND
-    else:
+    elif currency == "chaos":
         label = "CHAOS / DIVINE"
         art = CHAOS_ORB
         legend = CHAOS_LEGEND
+    else:
+        if not is_num(data.get("mirror")) or data["mirror"] <= 0:
+            league_label = "STANDARD" if data["league"] == "Standard" else "CURRENT"
+            show_error(c, "MIRROR PRICE MISSING", "TRY CURRENT LEAGUE", league_label)
+            return
+        label = "DIVINES PER MIRROR"
+        art = MIRROR_ORB
+        legend = MIRROR_LEGEND
     series = data[series_key]
     change = series[len(series) - 1] if len(series) > 0 else None
     league_label = "STANDARD" if data["league"] == "Standard" else "CURRENT"
@@ -295,3 +341,7 @@ def exalted(c, ctx):
 
 def chaos(c, ctx):
     market_page(c, ctx, "chaos")
+
+
+def mirror(c, ctx):
+    market_page(c, ctx, "mirror")

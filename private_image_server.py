@@ -13,7 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 
 APP_DIR = Path(__file__).resolve().parent
 GDN = Path(sys.prefix) / "bin" / "gdn"
-PAGES = {"/exalted.png": 1, "/chaos.png": 2}
+PAGES = {"/exalted.png": 1, "/chaos.png": 2, "/mirror.png": 3}
 HOST = os.environ.get("HOST", "0.0.0.0")
 PORT = int(os.environ.get("PORT", "8767"))
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
