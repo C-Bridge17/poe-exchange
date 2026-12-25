@@ -2,8 +2,9 @@
 
 A 192x32 Glance Scroll ticker for the current Path of Exile 2 league or
 Standard. Glance Scroll cycles between three pages: Exalted per Divine, Chaos
-per Divine, then the Divine Orb price of a Mirror of Kalandra. Each page has
-pixel-art currency art and its own seven-day line graph.
+per Divine, then the Divine Orb price of a Mirror of Kalandra. Each page pairs
+its market label and league with a prominent rate, an original pixel-art orb,
+and a filled seven-day trend chart with the percentage change.
 
 ## Settings
 

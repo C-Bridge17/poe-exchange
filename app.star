@@ -1,5 +1,5 @@
-# DESIGN. A dark Wraeclast exchange board gives each currency its own scrolling
-# page: one bold rate, a small orb icon, and a seven-day price line.
+# DESIGN. A dark Wraeclast ticker pairs each currency's oversized rate and orb
+# with a filled seven-day trend chart and percentage change.
 
 LEAGUES_URL = "https://www.pathofexile.com/api/trade2/data/leagues"
 EXCHANGE_URL = "https://poe.ninja/poe2/api/economy/exchange/current/overview"
@@ -12,16 +12,6 @@ GOLD = "#D7A84A"
 GREEN = "#55D68B"
 RED = "#E66A5C"
 FLAT = "#A7A18F"
-
-DIVINE_MARK = [
-    [0, 0, 1, 1, 1, 0, 0],
-    [0, 1, 1, 1, 1, 1, 0],
-    [1, 1, 0, 1, 0, 1, 1],
-    [1, 1, 1, 1, 1, 1, 1],
-    [1, 1, 0, 1, 0, 1, 1],
-    [0, 1, 1, 1, 1, 1, 0],
-    [0, 0, 1, 1, 1, 0, 0],
-]
 
 EXALTED_ORB = """
 ....KKKK....
@@ -167,6 +157,33 @@ def trend_color(change):
     return FLAT
 
 
+def trend_fill(change):
+    if not is_num(change):
+        return "#202820"
+    if change > 0.05:
+        return "#12351D"
+    if change < -0.05:
+        return "#35191B"
+    return "#292A25"
+
+
+def trend_direction(change):
+    if not is_num(change):
+        return "flat"
+    if change > 0.05:
+        return "up"
+    if change < -0.05:
+        return "down"
+    return "flat"
+
+
+def change_text(change):
+    if not is_num(change):
+        return "--%"
+    prefix = "+" if change >= 0 else "-"
+    return prefix + decimal_text(abs(change), 1) + "%"
+
+
 def request_league():
     response = http.get(
         LEAGUES_URL,
@@ -279,19 +296,16 @@ def market_data(ctx):
     }
 
 
-def header(c, league_label):
-    c.bitmap(DIVINE_MARK, 6, 0, GOLD)
-    c.text("POE2", 16, 1, font = "4x5", color = DIM)
-    c.text("EXCHANGE", 39, 1, font = "4x5", color = INK)
+def header(c, pair_label, league_label):
+    c.text(pair_label, 34, 1, font = "4x5", color = GOLD)
     c.text(league_label, 186, 1, font = "4x5", color = DIM, align = "right")
 
 
-def show_error(c, head, sub, league_label = "OFFLINE"):
+def show_error(c, head, sub, league_label = "OFFLINE", pair_label = "POE2 EXCHANGE"):
     c.fill("#080908")
-    header(c, league_label)
-    c.hline(6, 7, 180, FAINT)
-    c.text_center(head, 17, font = "5x7", color = GOLD)
-    c.text_center(sub, 26, font = "4x5", color = DIM)
+    header(c, pair_label, league_label)
+    c.text_center(head, 11, font = "5x7", color = GOLD)
+    c.text_center(sub, 22, font = "4x5", color = DIM)
 
 
 def market_page(c, ctx, currency):
@@ -314,7 +328,10 @@ def market_page(c, ctx, currency):
     else:
         if not is_num(data.get("mirror")) or data["mirror"] <= 0:
             league_label = "STANDARD" if data["league"] == "Standard" else "CURRENT"
-            show_error(c, "MIRROR PRICE MISSING", "TRY CURRENT LEAGUE", league_label)
+            show_error(
+                c, "MIRROR PRICE MISSING", "TRY CURRENT LEAGUE",
+                league_label, "DIVINES PER MIRROR",
+            )
             return
         label = "DIVINES PER MIRROR"
         art = MIRROR_ORB
@@ -322,17 +339,20 @@ def market_page(c, ctx, currency):
     series = data[series_key]
     change = series[len(series) - 1] if len(series) > 0 else None
     league_label = "STANDARD" if data["league"] == "Standard" else "CURRENT"
-    header(c, league_label)
-    c.hline(6, 7, 180, FAINT)
-    c.sprite(art, 8, 9, legend = legend)
-    c.text(rate_text(data[value_key]), 26, 8, font = "8x10", color = INK)
-    c.text(label, 26, 19, font = "4x5", color = DIM)
-    c.text("7D", 8, 25, font = "4x5", color = DIM)
-    c.hline(22, 30, 164, FAINT)
+    header(c, label, league_label)
+    c.sprite(art, 4, 4, legend = legend, scale = 2)
+    c.text(rate_text(data[value_key]), 34, 8, font = "16x20", color = INK)
     if len(series) > 1:
-        c.sparkline(series, 22, 24, 164, 7, color = trend_color(change))
+        c.sparkline(
+            series, 126, 6, 64, 14,
+            color = trend_color(change), fill = trend_fill(change),
+        )
+        c.text("7D", 126, 24, font = "4x5", color = DIM)
+        c.trend_arrow(140, 24, trend_direction(change), color = trend_color(change))
+        c.text(change_text(change), 190, 24, font = "4x5",
+               color = trend_color(change), align = "right")
     else:
-        c.text("NO 7D DATA", 24, 25, font = "4x5", color = FAINT)
+        c.text("NO 7D DATA", 126, 24, font = "4x5", color = DIM)
 
 
 def exalted(c, ctx):
